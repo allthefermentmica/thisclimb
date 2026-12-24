@@ -1,0 +1,42 @@
+name: Build decks
+
+# Runs whenever a PDF is added, changed or removed in the decks folder.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "decks/**"
+      - "scripts/**"
+      - ".github/workflows/build-decks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: pip install "pymupdf>=1.24" "pillow>=10"
+
+      - name: Convert PDFs to slides
+        run: python scripts/build_decks.py
+
+      - name: Save the generated slides
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add generated
+          if git diff --cached --quiet; then
+            echo "No changes to save."
+          else
+            git commit -m "Update generated decks"
+            git push
+          fi
